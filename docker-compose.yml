@@ -3,18 +3,13 @@ services:
     image: postgres:16-alpine
     container_name: event-ticketing-db
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-ticker}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ticker}
+      POSTGRES_USER: ${POSTGRES_USER:-eventTicketingsystemdb}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-eventTicketingsystemdb}
       POSTGRES_DB: ${POSTGRES_DB:-ticker}
     ports:
       - "${DB_PORT:-5434}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ticker}"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
 
   backend:
     build:
@@ -25,7 +20,7 @@ services:
         RUNTIME_IMAGE: ${RUNTIME_IMAGE:-alpine:latest}
     container_name: event-ticketing-backend
     environment:
-      DATABASE_URL: postgres://${POSTGRES_USER:-ticker}:${POSTGRES_PASSWORD:-ticker}@postgres:5432/${POSTGRES_DB:-ticker}?sslmode=disable
+      DATABASE_URL: postgres://${POSTGRES_USER:-eventTicketingsystemdb}:${POSTGRES_PASSWORD:-eventTicketingsystemdb}@postgres:5432/${POSTGRES_DB:-ticker}?sslmode=disable
       API_PORT: 8888
       APP_ENV: ${APP_ENV:-development}
       JWT_SECRET: ${JWT_SECRET}
@@ -41,8 +36,7 @@ services:
     ports:
       - "${API_PORT:-8888}:8080"
     depends_on:
-      postgres:
-        condition: service_healthy
+      - postgres
     restart: unless-stopped
 
   frontend:
