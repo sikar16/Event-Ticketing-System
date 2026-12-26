@@ -1,0 +1,63 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: event-ticketing-db
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-ticker}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ticker}
+      POSTGRES_DB: ${POSTGRES_DB:-ticker}
+    ports:
+      - "${DB_PORT:-5434}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ticker}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./Server
+      dockerfile: Dockerfile
+      args:
+        GO_IMAGE: ${GO_IMAGE:-golang:1.27-alpine}
+        RUNTIME_IMAGE: ${RUNTIME_IMAGE:-alpine:latest}
+    container_name: event-ticketing-backend
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-ticker}:${POSTGRES_PASSWORD:-ticker}@postgres:5432/${POSTGRES_DB:-ticker}?sslmode=disable
+      API_PORT: 8888
+      APP_ENV: ${APP_ENV:-development}
+      JWT_SECRET: ${JWT_SECRET}
+      ACCESS_TOKEN_TTL: ${ACCESS_TOKEN_TTL:-15m}
+      REFRESH_TOKEN_TTL: ${REFRESH_TOKEN_TTL:-168h}
+      ORDER_HOLD_TTL: ${ORDER_HOLD_TTL:-15m}
+      SEED_ON_START: ${SEED_ON_START:-true}
+      PUBLIC_WEB_URL: ${PUBLIC_WEB_URL:-http://localhost:3400}
+      PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:3400}
+      PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:-simulated}
+      AFROPAY_BASE_URL: ${AFROPAY_BASE_URL:-https://paybridge.sandbox.afropays.co}
+      AFROPAY_API_KEY: ${AFROPAY_API_KEY}
+    ports:
+      - "${API_PORT:-8888}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./Client
+      dockerfile: Dockerfile
+      args:
+        NODE_IMAGE: ${NODE_IMAGE:-node:22-alpine}
+        RUNTIME_IMAGE: ${RUNTIME_IMAGE:-nginx:alpine}
+    container_name: event-ticketing-frontend
+    ports:
+      - "${WEB_PORT:-3400}:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  postgres_data:

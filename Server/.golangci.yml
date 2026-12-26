@@ -1,0 +1,17 @@
+version: "2"
+linters:
+  enable:
+    - bodyclose
+    - errorlint
+    - misspell
+    - revive
+    - unconvert
+    - unparam
+  settings:
+    misspell:
+      ignore-rules: [refrence] # AfroPay's own spelling
+    revive:
+      rules:
+        - name: var-naming
+        - name: error-return
+        - name: unused-parameter
